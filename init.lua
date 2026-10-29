@@ -1,17 +1,14 @@
--- line #'s
 vim.opt.number = true
 vim.opt.termguicolors = true
--- target directory
+-- Copy selections to the system clipboard.
+vim.keymap.set("x", "<C-c>", '"+y', { silent = true, desc = "Copy selection to system clipboard" })
 if vim.fn.argc() == 0 then
     vim.api.nvim_set_current_dir("C:/Users/pretb/code")
 end
--- cursort effect (neovide)
 if vim.g.neovide then
-    vim.g.neovide_cursor_vfx_mode = "railgun" 
+    vim.g.neovide_cursor_vfx_mode = "railgun"
     vim.o.guifont = "0xProto Nerd Font Mono:h12"
 end
--- syntax highlighting + cursor smearing + auto close brackets n stuff
--- + secret sauce (aka copilot)
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not vim.loop.fs_stat(lazypath) then
   vim.fn.system({
@@ -37,7 +34,7 @@ require("lazy").setup({
   {
     "sphamba/smear-cursor.nvim",
     event = "VimEnter",
-    cond = not vim.g.neovide,  -- only load in Neovim, not Neovide
+    cond = not vim.g.neovide,
     opts = {
       smear_between_buffers = true,
       smear_between_neighbor_lines = true,
@@ -45,20 +42,20 @@ require("lazy").setup({
       legacy_computing_symbols_support = false,
       }
   },
-  
+
    {
     "folke/tokyonight.nvim",
     lazy = false,
     priority = 1000,
     config = function()
-      require("tokyonight").setup({ 
+      require("tokyonight").setup({
         transparent = true,
         styles = {
           sidebars = "transparent",
           floats = "transparent",
         },
       })
-      
+
       local function apply_transparency()
         local groups = {
           "Normal", "NormalNC", "NormalFloat", "SignColumn", "EndOfBuffer",
@@ -72,14 +69,12 @@ require("lazy").setup({
           vim.api.nvim_set_hl(0, group, { bg = "NONE", ctermbg = "NONE" })
         end
 
-        -- Brute force all BufferLine groups
         for _, hl in ipairs(vim.api.nvim_get_hl(0, {})) do
           if hl:find("^BufferLine") or hl:find("^TabLine") then
             vim.api.nvim_set_hl(0, hl, { bg = "NONE", ctermbg = "NONE" })
           end
         end
 
-        -- grey out Git Ignored and Hidden files in NeoTree
         vim.api.nvim_set_hl(0, "NeoTreeGitIgnored", { fg = "#565f89", ctermfg = "Grey", italic = true })
         vim.api.nvim_set_hl(0, "NeoTreeDimText", { fg = "#565f89", ctermfg = "Grey" })
       end
@@ -88,7 +83,7 @@ require("lazy").setup({
         pattern = "*",
         callback = function()
           apply_transparency()
-          -- Defer to ensure plugins are finished loading
+          -- Reapply highlights after plugins load.
           vim.defer_fn(apply_transparency, 100)
         end
       })
@@ -104,17 +99,16 @@ require("lazy").setup({
     opts = {
         ensure_installed = { "c", "cpp", "go", "lua", "vim", "vimdoc",
 			     "python", "javascript", "html", "css", "typescript", "tsx"},
-        
+
         sync_install = false,
         auto_install = true,
         highlight = {
-          enable = true, 
+          enable = true,
 	  additional_vim_regex_highlighting = false,
         },
       }
    },
    {
-    -- gitsigns for line-by-line status
      "lewis6991/gitsigns.nvim",
      event = { "BufReadPre", "BufNewFile" },
      opts = {
@@ -127,13 +121,11 @@ require("lazy").setup({
        },
      }
    },
-   -- telescope for viewing project-wide git file status
    {
      "nvim-telescope/telescope.nvim",
      branch = "0.1.x",
      dependencies = { "nvim-lua/plenary.nvim" }
    },
-   -- vscode-like tabs with icons
    {
      "akinsho/bufferline.nvim",
      version = "*",
@@ -178,7 +170,6 @@ require("lazy").setup({
        },
      }
    },
-   -- statusline
    {
      "nvim-lualine/lualine.nvim",
      dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -190,7 +181,6 @@ require("lazy").setup({
        }
      }
    },
-   -- LSP support
     {
       "neovim/nvim-lspconfig",
       dependencies = {
@@ -203,7 +193,6 @@ require("lazy").setup({
           ensure_installed = { "lua_ls", "pyright", "ts_ls", "clangd" },
         })
 
-        -- use LspAttach for keymaps
         vim.api.nvim_create_autocmd("LspAttach", {
           callback = function(args)
             local bufnr = args.buf
@@ -215,12 +204,10 @@ require("lazy").setup({
           end,
         })
 
-        -- Enable servers using the native API
         vim.lsp.enable("lua_ls")
         vim.lsp.enable("pyright")
         vim.lsp.enable("ts_ls")
 
-        -- Enable and configure clangd with query-driver for MSYS2 toolchain
         vim.lsp.config("clangd", {
           cmd = {
             "clangd",
@@ -232,7 +219,6 @@ require("lazy").setup({
         vim.lsp.enable("clangd")
       end
     },
-   -- Discord Rich Presence
     {
       'vyfor/cord.nvim',
       event = 'VeryLazy',
@@ -278,12 +264,11 @@ require("lazy").setup({
       config = function()
         local alpha = require("alpha")
         local dashboard = require("alpha.themes.dashboard")
-        -- Define Sharingan custom highlight colors
         vim.api.nvim_set_hl(0, "SharinganRed", { fg = "#ff2a2a", bold = true })
         vim.api.nvim_set_hl(0, "SharinganWhite", { fg = "#e6e6e6" })
         vim.api.nvim_set_hl(0, "SharinganBlue", { fg = "#3d59a1", bold = true })
         vim.api.nvim_set_hl(0, "SharinganBlack", { fg = "#1a1a1a", bold = true })
-        
+
         dashboard.section.header.val = {
           "⠤⣤⣤⣤⣄⣀⣀⣀⣀⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣠⣤⠤⠤⠴⠶⠶⠶⠶",
           "⢠⣤⣤⡄⣤⣤⣤⠄⣀⠉⣉⣙⠒⠤⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣠⠴⠘⣉⢡⣤⡤⠐⣶⡆⢶⠀⣶⣶⡦",
@@ -298,7 +283,7 @@ require("lazy").setup({
           "⠀⠀⠀⠀⠀⠀⠀⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀",
           "⠀⠀⠀ ⠀⠀⠀⠿",
         }
-        
+
         dashboard.section.header.opts.hl = {
           { { "SharinganWhite", 0, 30 }, { "SharinganWhite", 117, 150 } },
           { { "SharinganWhite", 0, 45 }, { "SharinganWhite", 105, 150 } },
@@ -310,17 +295,15 @@ require("lazy").setup({
             { "SharinganWhite", 24, 51 },
             { "SharinganWhite", 111, 135 },
           },
-          -- Rows 5-8: red drip (left)
           { { "SharinganRed", 18, 24 }, { "SharinganRed", 39, 45 } },
           { { "SharinganRed", 18, 24 }, { "SharinganRed", 39, 42 } },
           { { "SharinganRed", 18, 24 }, { "SharinganRed", 39, 42 } },
           { { "SharinganRed", 18, 24 }, { "SharinganRed", 39, 42 } },
-          -- Rows 9-11: red  drip
           { { "SharinganRed", 18, 24 } },
           { { "SharinganRed", 21, 24 } },
           { { "SharinganRed", 19, 22 } },
         }
-        
+
         dashboard.section.buttons.val = {
           dashboard.button("n", "  New file", ":ene <BAR> startinsert <CR>"),
           dashboard.button("f", "  Find file", ":Telescope find_files<CR>"),
@@ -328,7 +311,7 @@ require("lazy").setup({
           dashboard.button("c", "  Config", ":e C:/Users/pretb/AppData/Local/nvim/init.lua<CR>"),
           dashboard.button("q", "  Quit", ":qa<CR>"),
         }
-        
+
         local handle = io.popen("nvim --version")
         local version = "Neovim"
         if handle then
@@ -336,16 +319,15 @@ require("lazy").setup({
           handle:close()
           version = result:match("NVIM v([^\n]+)") or "Neovim"
         end
-        
+
         dashboard.section.footer.val = {
           "start building"
         }
-        
-        -- Dynamically calculate padding to center the dashboard vertically
+
         local terminal_height = vim.o.lines
         local dashboard_height = 22
         local top_padding = math.max(1, math.floor((terminal_height - dashboard_height) / 2))
-        
+
         dashboard.config.layout = {
           { type = "padding", val = top_padding },
           dashboard.section.header,
@@ -354,50 +336,44 @@ require("lazy").setup({
           { type = "padding", val = 2 },
           dashboard.section.footer,
         }
-        
+
         alpha.setup(dashboard.opts)
       end
     },
 })
--- block cursor in insert mode, blinking
 vim.opt.guicursor = "i:block-blinkwait700-blinkon400-blinkoff400"
--- default tab amnt -> 4 spaces
 vim.opt.tabstop = 4
 vim.opt.shiftwidth = 4
 vim.opt.expandtab = true
--- Auto-commands for Alpha dashboard buffer
 vim.api.nvim_create_autocmd("FileType", {
   pattern = "alpha",
   callback = function()
-    vim.opt_local.list = false           -- Hide invisible characters (like spaces/tabs dots)
-    vim.opt_local.fillchars = { eob = " " } -- Hide tildes (~) at the end of buffer
-    vim.opt_local.foldenable = false     -- Disable folding
-    vim.opt_local.number = false         -- Hide line numbers
-    vim.opt_local.relativenumber = false -- Hide relative numbers
-    
-    -- Disable indent guides in the dashboard buffer
+    vim.opt_local.list = false
+    vim.opt_local.fillchars = { eob = " " }
+    vim.opt_local.foldenable = false
+    vim.opt_local.number = false
+    vim.opt_local.relativenumber = false
+
     pcall(function()
       vim.b.miniindentscope_disable = true
       vim.b.indent_blankline_enabled = false
       vim.b.ibl_line_active = false
     end)
-    
-    -- Prevent scrolling and cursor straying from buttons
+
+    -- Keep dashboard navigation on its buttons.
     local nops = {
       "<ScrollWheelDown>", "<ScrollWheelUp>",
       "<C-d>", "<C-u>", "<C-f>", "<C-b>",
       "G", "<PageDown>", "<PageUp>",
-      "H", "M", "L", -- restrict moving to top/middle/bottom of screen
+      "H", "M", "L",
     }
     for _, key in ipairs(nops) do
       vim.keymap.set("n", key, "<Nop>", { buffer = true, silent = true })
     end
-    
-    -- Safely map arrow keys to j/k (which are locked to buttons by alpha-nvim)
+
     vim.keymap.set("n", "<Down>", "j", { buffer = true, silent = true, remap = true })
     vim.keymap.set("n", "<Up>", "k", { buffer = true, silent = true, remap = true })
   end,
 })
 
--- map :cd %:p:h to :cd now
 vim.cmd([[cnoreabbrev <expr> now (getcmdtype() == ':' && getcmdline() == 'cd now') ? '%:p:h' : 'now']])
