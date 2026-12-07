@@ -1,8 +1,11 @@
 vim.opt.number = true
 vim.opt.termguicolors = true
+vim.g.mapleader = " "
+vim.g.maplocalleader = " "
+local is_win = vim.fn.has("win32") == 1
 -- Copy selections to the system clipboard.
 vim.keymap.set("x", "<C-c>", '"+y', { silent = true, desc = "Copy selection to system clipboard" })
-if vim.fn.argc() == 0 then
+if is_win and vim.fn.argc() == 0 and vim.fn.isdirectory("C:/Users/pretb/code") == 1 then
     vim.api.nvim_set_current_dir("C:/Users/pretb/code")
 end
 if vim.g.neovide then
@@ -19,6 +22,13 @@ if not vim.loop.fs_stat(lazypath) then
     "--branch=stable",
     lazypath,
   })
+  if vim.v.shell_error ~= 0 then
+    vim.opt.tabstop = 4
+    vim.opt.shiftwidth = 4
+    vim.opt.expandtab = true
+    vim.notify("lazy.nvim bootstrap failed. Check GitHub connectivity, then restart Neovim.", vim.log.levels.WARN)
+    return
+  end
 end
 vim.opt.rtp:prepend(lazypath)
 require("lazy").setup({
@@ -69,7 +79,7 @@ require("lazy").setup({
           vim.api.nvim_set_hl(0, group, { bg = "NONE", ctermbg = "NONE" })
         end
 
-        for _, hl in ipairs(vim.api.nvim_get_hl(0, {})) do
+        for hl, _ in pairs(vim.api.nvim_get_hl(0, {})) do
           if hl:find("^BufferLine") or hl:find("^TabLine") then
             vim.api.nvim_set_hl(0, hl, { bg = "NONE", ctermbg = "NONE" })
           end
@@ -95,18 +105,26 @@ require("lazy").setup({
   },
   {
     "nvim-treesitter/nvim-treesitter",
+    branch = "main",
+    lazy = false,
     build = ":TSUpdate",
-    opts = {
-        ensure_installed = { "c", "cpp", "go", "lua", "vim", "vimdoc",
-			     "python", "javascript", "html", "css", "typescript", "tsx"},
-
-        sync_install = false,
-        auto_install = true,
-        highlight = {
-          enable = true,
-	  additional_vim_regex_highlighting = false,
-        },
-      }
+    config = function()
+      local languages = { "c", "cpp", "go", "lua", "vim", "vimdoc",
+                          "python", "javascript", "html", "css", "typescript", "tsx" }
+      require("nvim-treesitter").setup({})
+      if vim.fn.executable("tree-sitter") == 1 then
+        require("nvim-treesitter").install(languages)
+      else
+        vim.notify("Install tree-sitter-cli >= 0.26.1, then run :TSInstall all or select languages.", vim.log.levels.WARN)
+      end
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = { "c", "cpp", "go", "lua", "vim", "help", "python",
+                    "javascript", "javascriptreact", "html", "css", "typescript", "typescriptreact" },
+        callback = function(args)
+          pcall(vim.treesitter.start, args.buf)
+        end,
+      })
+    end,
    },
    {
      "lewis6991/gitsigns.nvim",
@@ -208,13 +226,16 @@ require("lazy").setup({
         vim.lsp.enable("pyright")
         vim.lsp.enable("ts_ls")
 
+        local clangd_cmd = {
+          "clangd",
+          "--background-index",
+          "--clang-tidy",
+        }
+        if is_win then
+          table.insert(clangd_cmd, "--query-driver=C:/msys64/ucrt64/bin/g++,C:/msys64/ucrt64/bin/c++,C:/msys64/ucrt64/bin/*")
+        end
         vim.lsp.config("clangd", {
-          cmd = {
-            "clangd",
-            "--background-index",
-            "--clang-tidy",
-            "--query-driver=C:/msys64/ucrt64/bin/g++,C:/msys64/ucrt64/bin/c++,C:/msys64/ucrt64/bin/*"
-          }
+          cmd = clangd_cmd,
         })
         vim.lsp.enable("clangd")
       end
@@ -308,7 +329,7 @@ require("lazy").setup({
           dashboard.button("n", "  New file", ":ene <BAR> startinsert <CR>"),
           dashboard.button("f", "  Find file", ":Telescope find_files<CR>"),
           dashboard.button("r", "  Recent files", ":Telescope oldfiles<CR>"),
-          dashboard.button("c", "  Config", ":e C:/Users/pretb/AppData/Local/nvim/init.lua<CR>"),
+          dashboard.button("c", "  Config", ":e " .. vim.fn.fnameescape(vim.fn.stdpath("config") .. "/init.lua") .. "<CR>"),
           dashboard.button("q", "  Quit", ":qa<CR>"),
         }
 
