@@ -110,7 +110,8 @@ require("lazy").setup({
     build = ":TSUpdate",
     config = function()
       local languages = { "c", "cpp", "go", "lua", "vim", "vimdoc",
-                          "python", "javascript", "html", "css", "typescript", "tsx" }
+                          "python", "javascript", "html", "css", "typescript", "tsx",
+                          "markdown", "markdown_inline" }
       require("nvim-treesitter").setup({})
       if vim.fn.executable("tree-sitter") == 1 then
         require("nvim-treesitter").install(languages)
@@ -119,7 +120,8 @@ require("lazy").setup({
       end
       vim.api.nvim_create_autocmd("FileType", {
         pattern = { "c", "cpp", "go", "lua", "vim", "help", "python",
-                    "javascript", "javascriptreact", "html", "css", "typescript", "typescriptreact" },
+                    "javascript", "javascriptreact", "html", "css", "typescript", "typescriptreact",
+                    "markdown" },
         callback = function(args)
           pcall(vim.treesitter.start, args.buf)
         end,
@@ -239,6 +241,18 @@ require("lazy").setup({
         })
         vim.lsp.enable("clangd")
       end
+    },
+    {
+      "MeanderingProgrammer/render-markdown.nvim",
+      dependencies = {
+        "nvim-treesitter/nvim-treesitter",
+        "nvim-tree/nvim-web-devicons",
+      },
+      ft = { "markdown" },
+      cmd = { "RenderMarkdown" },
+      opts = {
+        enabled = false,
+      },
     },
     {
       'vyfor/cord.nvim',
