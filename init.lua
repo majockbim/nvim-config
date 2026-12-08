@@ -243,16 +243,11 @@ require("lazy").setup({
       end
     },
     {
-      "MeanderingProgrammer/render-markdown.nvim",
+      "brianhuster/live-preview.nvim",
       dependencies = {
-        "nvim-treesitter/nvim-treesitter",
-        "nvim-tree/nvim-web-devicons",
+        "nvim-telescope/telescope.nvim",
       },
-      ft = { "markdown" },
-      cmd = { "RenderMarkdown" },
-      opts = {
-        enabled = false,
-      },
+      cmd = { "LivePreview" },
     },
     {
       'vyfor/cord.nvim',
@@ -413,24 +408,34 @@ vim.api.nvim_create_autocmd("FileType", {
 
 vim.cmd([[cnoreabbrev <expr> now (getcmdtype() == ':' && getcmdline() == 'cd now') ? '%:p:h' : 'now']])
 
+local md_preview_active = false
 vim.api.nvim_create_user_command("Md", function(opts)
   local arg = opts.args == "" and "toggle" or opts.args
-  if arg == "untoggle" then
-    arg = "disable"
+  if arg == "toggle" then
+    if md_preview_active then
+      vim.cmd("LivePreview close")
+      md_preview_active = false
+    else
+      vim.cmd("LivePreview start")
+      md_preview_active = true
+    end
+  elseif arg == "close" or arg == "stop" or arg == "untoggle" then
+    vim.cmd("LivePreview close")
+    md_preview_active = false
+  elseif arg == "start" or arg == "pick" then
+    vim.cmd("LivePreview " .. arg)
+    md_preview_active = true
+  else
+    vim.cmd("LivePreview " .. arg)
   end
-  vim.cmd("RenderMarkdown " .. arg)
 end, {
   nargs = "?",
   complete = function(arg_lead)
-    local subcmds = {
-      "toggle", "untoggle", "enable", "disable",
-      "buf_toggle", "buf_enable", "buf_disable",
-      "preview", "expand", "contract", "log", "config", "debug",
-    }
+    local subcmds = { "toggle", "start", "close", "stop", "untoggle", "pick" }
     return vim.tbl_filter(function(cmd)
       return vim.startswith(cmd, arg_lead)
     end, subcmds)
   end,
-  desc = "Shortcut for RenderMarkdown commands",
+  desc = "Shortcut for LivePreview commands",
 })
 vim.cmd([[cnoreabbrev <expr> md (getcmdtype() == ':' && getcmdline() == 'md') ? 'Md' : 'md']])
